@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NBA Catalog · Teams, Players &amp; Games</title>
+  <meta name="description" content="Browse and search all 30 NBA teams, current 2026-27 players, stats, and the remaining regular-season schedule." />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script>
+    if (!location.pathname.endsWith("/") && !location.pathname.endsWith(".html")) {
+      location.replace(location.pathname + "/" + location.search + location.hash);
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">NBA</span>
+        <span>
+          <strong>Catalog</strong>
+          <small>2026-27 season</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#/" data-nav="home">Home</a>
+        <a href="#/teams" data-nav="teams">Teams</a>
+        <a href="#/players" data-nav="players">Players</a>
+        <a href="#/games" data-nav="games">Games</a>
+      </nav>
+      <form class="search-form" id="global-search" role="search">
+        <label class="sr-only" for="q">Search players, teams, and games</label>
+        <input id="q" name="q" type="search" placeholder="Search players, teams, games…" autocomplete="off" />
+      </form>
+      <label class="tz-toggle">
+        <span>Times</span>
+        <select id="tz-select" aria-label="Timezone for game times">
+          <option value="local">Local</option>
+          <option value="et">Eastern</option>
+          <option value="utc">UTC</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <div id="app" class="app-shell">
+      <p class="loading">Loading catalog…</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner" id="footer-meta">
+      <p>NBA catalog built from public ESPN data. Not affiliated with the NBA or ESPN.</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>

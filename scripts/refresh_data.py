@@ -29,6 +29,7 @@ from pathlib import Path
 from PIL import Image
 
 from enrich_wikipedia import enrich_catalog
+from enrich_zh import enrich_zh
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -376,6 +377,7 @@ def main() -> int:
     parser.add_argument("--skip-images", action="store_true")
     parser.add_argument("--skip-extras", action="store_true", help="Skip per-player career/draft fetches")
     parser.add_argument("--skip-wiki", action="store_true", help="Skip Wikipedia/Wikidata enrichment")
+    parser.add_argument("--skip-zh", action="store_true", help="Skip Traditional Chinese enrichment")
     args = parser.parse_args()
 
     DATA.mkdir(parents=True, exist_ok=True)
@@ -706,6 +708,8 @@ def main() -> int:
 
     if not args.skip_wiki:
         enrich_catalog(teams, players, meta)
+    if not args.skip_zh:
+        enrich_zh(teams, players, games, meta)
 
     write_json(DATA / "meta.json", meta)
     write_json(DATA / "teams.json", teams)

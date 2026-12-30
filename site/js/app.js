@@ -246,12 +246,47 @@ function standingLabel(team) {
   return summary;
 }
 
+const HISTORICAL_TEAMS = {
+  "new-jersey-nets": { name: "New Jersey Nets", logo: "assets/logos/njn.png", successorAbbr: "BKN" },
+  "seattle-supersonics": { name: "Seattle SuperSonics", logo: "", successorAbbr: "OKC" },
+  "new-orleans-hornets": { name: "New Orleans Hornets", logo: "", successorAbbr: "NO" },
+};
+
+function titleFromSlug(slug) {
+  return String(slug || "")
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function resolveSeasonTeam(slug) {
+  if (!slug) return { name: "—", logo: "", href: "" };
+  if (/totals/i.test(slug)) return { name: "Season totals", logo: "", href: "" };
+  const current = state.teams.find((t) => t.slug === slug);
+  if (current) return { name: current.displayName, logo: logoSrc(current), href: teamHref(current) };
+  const historical = HISTORICAL_TEAMS[slug];
+  if (historical) {
+    const successor = state.teamsByAbbr.get(historical.successorAbbr);
+    return {
+      name: historical.name,
+      logo: historical.logo,
+      href: successor ? teamHref(successor) : "",
+    };
+  }
+  return { name: titleFromSlug(slug), logo: "", href: "" };
+}
+
 function teamNameFromSlug(slug) {
-  if (!slug) return "—";
-  if (/totals/i.test(slug)) return "Season totals";
-  const team = state.teams.find((t) => t.slug === slug);
-  if (team) return team.displayName;
-  return slug.replaceAll("-", " ");
+  return resolveSeasonTeam(slug).name;
+}
+
+function renderSeasonTeamCell(slug) {
+  const team = resolveSeasonTeam(slug);
+  const logo = team.logo ? `<img class="logo sm" src="${escapeHtml(team.logo)}" alt="" />` : "";
+  const label = `<span>${escapeHtml(team.name)}</span>`;
+  if (team.href) return `<a class="team-cell" href="${team.href}">${logo}${label}</a>`;
+  return `<span class="team-cell">${logo}${label}</span>`;
 }
 
 function teamCard(team) {
@@ -565,7 +600,7 @@ function renderPlayer(id) {
             ${seasons.slice().reverse().map((s) => `
               <tr>
                 <td>${escapeHtml(s.season)}</td>
-                <td>${escapeHtml(teamNameFromSlug(s.team))}</td>
+                <td>${renderSeasonTeamCell(s.team)}</td>
                 <td class="num">${fmtNum(s.gp, 0)}</td>
                 <td class="num">${fmtNum(s.mpg)}</td>
                 <td class="num">${fmtNum(s.ppg)}</td>

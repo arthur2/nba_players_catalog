@@ -6,6 +6,7 @@ Public sources:
   - ESPN web common v3 (season stats, athlete overview/career)
   - ESPN core API (draft details)
   - ESPN CDN (headshots and logos)
+  - Wikipedia / Wikidata (team history, championships, player bios and awards)
 
 The generated site under site/ is fully static and does not call these APIs
 at runtime.
@@ -26,6 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image
+
+from enrich_wikipedia import enrich_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -372,6 +375,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Refresh NBA catalog data and images")
     parser.add_argument("--skip-images", action="store_true")
     parser.add_argument("--skip-extras", action="store_true", help="Skip per-player career/draft fetches")
+    parser.add_argument("--skip-wiki", action="store_true", help="Skip Wikipedia/Wikidata enrichment")
     args = parser.parse_args()
 
     DATA.mkdir(parents=True, exist_ok=True)
@@ -699,6 +703,9 @@ def main() -> int:
             "NBA.com endpoints were unavailable from the build environment (HTTP 403 / timeouts), so ESPN public JSON was used.",
         ],
     }
+
+    if not args.skip_wiki:
+        enrich_catalog(teams, players, meta)
 
     write_json(DATA / "meta.json", meta)
     write_json(DATA / "teams.json", teams)

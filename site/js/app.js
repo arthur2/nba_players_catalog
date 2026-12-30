@@ -331,9 +331,21 @@ function renderTeam(abbr) {
           <div><span>Coach</span><b>${escapeHtml(team.coach || "—")}</b></div>
           <div><span>Arena</span><b>${escapeHtml(team.venue || "—")}</b></div>
           <div><span>Location</span><b>${escapeHtml([team.city, team.region].filter(Boolean).join(", ") || "—")}</b></div>
+          <div><span>Founded</span><b>${escapeHtml(team.wikipedia?.founded || "—")}</b></div>
+          <div><span>Colors</span><b>${escapeHtml(team.wikipedia?.colors || "—")}</b></div>
+          <div><span>NBA titles</span><b>${escapeHtml(team.wikipedia?.championships?.text || (team.wikipedia?.championships?.count ?? "—"))}</b></div>
+          <div><span>GM</span><b>${escapeHtml(team.wikipedia?.gm || "—")}</b></div>
         </div>
+        ${team.wikipedia?.url ? `<p class="wiki-link"><a href="${escapeHtml(team.wikipedia.url)}" target="_blank" rel="noreferrer">Wikipedia: ${escapeHtml(team.wikipedia.title)}</a></p>` : ""}
       </div>
     </section>
+    ${team.wikipedia?.summary || team.wikipedia?.history ? `
+      <section class="panel bio-panel">
+        <h2>Club history</h2>
+        ${team.wikipedia?.summary ? `<p>${escapeHtml(team.wikipedia.summary)}</p>` : ""}
+        ${team.wikipedia?.history ? `<p class="muted history-text">${escapeHtml(team.wikipedia.history).replaceAll("\n", "<br />")}</p>` : ""}
+        <p class="tiny">From Wikipedia, available under CC BY-SA 4.0.</p>
+      </section>` : ""}
     <div class="two-col">
       <section class="panel">
         <h2>Roster</h2>
@@ -502,7 +514,9 @@ function renderPlayer(id) {
   }
   const team = state.teamsById.get(player.teamId);
   const draft = player.draft
-    ? `${player.draft.year} · Round ${player.draft.round}, Pick ${player.draft.pick}`
+    ? [player.draft.year, player.draft.round ? `Round ${player.draft.round}` : null, player.draft.pick ? `Pick ${player.draft.pick}` : null, player.draft.team || null].filter(Boolean).join(" · ")
+      || player.draft.display
+      || "Drafted"
     : "Undrafted / unavailable";
   const seasons = player.careerStats?.seasons || [];
   app.innerHTML = `
@@ -523,8 +537,20 @@ function renderPlayer(id) {
           <div><span>Draft</span><b>${escapeHtml(draft)}</b></div>
           <div><span>Experience</span><b>${player.experience != null ? `${player.experience} yrs` : "—"}</b></div>
         </div>
+        ${player.wikipedia?.url ? `<p class="wiki-link"><a href="${escapeHtml(player.wikipedia.url)}" target="_blank" rel="noreferrer">Wikipedia: ${escapeHtml(player.wikipedia.title || player.name)}</a></p>` : ""}
       </div>
     </section>
+    ${player.wikipedia?.summary ? `
+      <section class="panel bio-panel">
+        <h2>Biography</h2>
+        <p>${escapeHtml(player.wikipedia.summary)}</p>
+        <p class="tiny">From Wikipedia, available under CC BY-SA 4.0.</p>
+      </section>` : ""}
+    ${player.wikipedia?.highlights?.length ? `
+      <section class="panel bio-panel">
+        <h2>Career highlights</h2>
+        <ul class="highlight-list">${player.wikipedia.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+      </section>` : ""}
     ${player.injury ? `<section class="panel" style="margin-bottom:16px"><h2>Injury</h2><p>${escapeHtml(player.injury.short || player.injury.status)}</p><p class="muted">${escapeHtml(player.injury.long || "")}</p></section>` : ""}
     <div class="two-col">
       ${statTable(`${state.meta.season} averages`, player.seasonStats)}
@@ -690,7 +716,8 @@ function renderFooter() {
   el.innerHTML = `
     <p>Data refreshed ${escapeHtml(state.meta.generatedAt)} · ${state.meta.counts.teams} teams · ${state.meta.counts.players} players · ${state.meta.counts.games} games.</p>
     <p>Sources: ${sources}. Headshots and logos are public ESPN CDN assets, cropped locally to square avatars.</p>
-    <p>Game times default to your local timezone and can be switched to Eastern or UTC. This site is unofficial and not affiliated with the NBA or ESPN.</p>
+    <p>Team histories, player biographies, and career highlights include text from <a href="https://en.wikipedia.org/" rel="noreferrer">Wikipedia</a>, available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a>. Wikidata is used to match players to articles.</p>
+    <p>Game times default to your local timezone and can be switched to Eastern or UTC. This site is unofficial and not affiliated with the NBA, ESPN, or Wikipedia.</p>
   `;
 }
 

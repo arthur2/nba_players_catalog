@@ -9,7 +9,8 @@ Live site: https://arthur2.github.io/nba_players_catalog/
 - Browse teams by conference and division, with records, arenas, coaches, and rosters
 - Search players, teams, and games from the header
 - Filter players by team, position, and conference, then sort by PPG, RPG, APG, GP, FG%, minutes, name, or age
-- Open player pages for height, weight, age, birthplace, country, college, draft slot, season averages, career averages, and a season log
+- Open team pages for founded year, arena, colors, championships, coach, and a Wikipedia club history
+- Open player pages for height, weight, age, birthplace, country, college, draft slot, Wikipedia biography, career highlights, season averages, career averages, and a season log
 - Browse upcoming and completed games with venue, broadcast, and timezone-aware tip times (local, Eastern, or UTC)
 
 ## Refresh the data
@@ -25,6 +26,13 @@ Useful flags:
 
 - `--skip-images` rebuilds JSON and keeps existing avatars/logos
 - `--skip-extras` skips per-player career and draft requests
+- `--skip-wiki` skips Wikipedia/Wikidata enrichment
+
+To enrich an already-built catalog without refetching ESPN:
+
+```bash
+python3 scripts/enrich_wikipedia.py
+```
 
 A GitHub Action (`Refresh NBA catalog data`) can rerun the script on demand or daily.
 
@@ -49,8 +57,11 @@ Public ESPN JSON and CDN assets, retrieved December 2026:
 - Draft details: `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/`
 - Team logos and player headshots: `https://a.espncdn.com/`
 - Fallback player headshots: `https://cdn.nba.com/headshots/nba/latest/`
+- Team history, championships, colors, player biographies, awards, and article links: [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/)
 
-NBA.com schedule and stats endpoints were blocked or timed out from the build environment, so they are not used. Balldontlie now requires an API key.
+Wikipedia text is reused under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Team and player pages link back to the source articles.
+
+NBA.com schedule and stats endpoints were blocked or timed out from the build environment, so they are not used. Balldontlie now requires an API key. ESPN already provided the full 2026-27 regular-season schedule, so Wikipedia was not needed for game listings.
 
 Player photos are public ESPN headshots, with NBA.com CDN fallbacks when ESPN has no image, center-cropped to 256×256 WebP avatars. Players without a usable photo get `site/assets/placeholder-avatar.svg`.
 

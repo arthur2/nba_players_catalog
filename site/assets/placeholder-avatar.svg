@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Player placeholder">
+  <rect width="256" height="256" fill="#1C1714"/>
+  <circle cx="128" cy="96" r="42" fill="#46392E"/>
+  <path d="M48 214c10-46 40-70 80-70s70 24 80 70" fill="#46392E"/>
+  <circle cx="128" cy="96" r="42" fill="none" stroke="#7A6C5E" stroke-width="4"/>
+  <path d="M48 214c10-46 40-70 80-70s70 24 80 70" fill="none" stroke="#7A6C5E" stroke-width="4"/>
+</svg>

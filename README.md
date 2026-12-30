@@ -2,7 +2,10 @@
 
 A static catalog of the 2026-27 NBA season: all 30 teams, current rosters, player bios and stats, cropped headshots, and the regular-season schedule.
 
-Live site: https://arthur2.github.io/nba_players_catalog/
+Live site: https://arthur2.github.io/nba_players_catalog/ (redirects to `/site/`)
+Catalog app: https://arthur2.github.io/nba_players_catalog/site/
+
+The interface defaults to bilingual Traditional Chinese + English. Use the language switcher for 中文+English, 中文, or English. Search matches both Chinese and English names.
 
 ## What you can do
 
@@ -27,11 +30,14 @@ Useful flags:
 - `--skip-images` rebuilds JSON and keeps existing avatars/logos
 - `--skip-extras` skips per-player career and draft requests
 - `--skip-wiki` skips Wikipedia/Wikidata enrichment
+- `--skip-zh` skips Traditional Chinese enrichment
 
 To enrich an already-built catalog without refetching ESPN:
 
 ```bash
 python3 scripts/enrich_wikipedia.py
+python3 -m pip install opencc-python-reimplemented
+python3 scripts/enrich_zh.py
 ```
 
 A GitHub Action (`Refresh NBA catalog data`) can rerun the script on demand or daily.
@@ -46,7 +52,7 @@ Then open http://localhost:8080/
 
 ## GitHub Pages
 
-Pushes to `main` deploy the `site/` directory with the Pages workflow. Asset paths are relative, so the project site works at `/nba_players_catalog/`.
+GitHub Pages currently serves the `main` branch root. The root `index.html` redirects to `./site/`, and `/site/` remains the catalog app. A Pages workflow is also included if the source is later switched to GitHub Actions.
 
 ## Sources
 
@@ -58,6 +64,7 @@ Public ESPN JSON and CDN assets, retrieved December 2026:
 - Team logos and player headshots: `https://a.espncdn.com/`
 - Fallback player headshots: `https://cdn.nba.com/headshots/nba/latest/`
 - Team history, championships, colors, player biographies, awards, and article links: [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/)
+- Traditional Chinese names and biographies: [Chinese Wikipedia](https://zh.wikipedia.org/) (`variant=zh-tw`) and Wikidata `zh-tw` / `zh-hant` labels, converted to Taiwan Traditional Chinese when needed
 
 Wikipedia text is reused under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Team and player pages link back to the source articles.
 

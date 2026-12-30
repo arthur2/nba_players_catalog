@@ -61,7 +61,7 @@
   --lilac-bg: #25212F;
   --lilac-text: #BCB3D6;
 
-  --font-sans: "Plus Jakarta Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, "Segoe UI", system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
   --radius: 16px;
@@ -117,11 +117,16 @@ button, input, select { font: inherit; color: inherit; }
 }
 .topbar-inner {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
-  gap: 16px;
+  grid-template-columns: auto auto minmax(180px, 1fr) auto auto;
+  gap: 12px;
   align-items: center;
   min-height: 72px;
 }
+.nav a, .tz-toggle, .brand small, .chip, th {
+  white-space: normal;
+}
+.bi-stack { display: grid; gap: 8px; }
+.lang-toggle select { min-width: 8.5rem; }
 .brand {
   display: flex;
   gap: 10px;

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NBA Catalog · Teams, Players &amp; Games</title>
-  <meta name="description" content="Browse and search all 30 NBA teams, current 2026-27 players, stats, and the remaining regular-season schedule." />
+  <title>NBA 目錄 Catalog · 球隊 Teams、球員 Players、賽程 Games</title>
+  <meta name="description" content="瀏覽並搜尋 30 支 NBA 球隊、2026-27 球員、數據與例行賽賽程。Browse all 30 NBA teams, 2026-27 players, stats, and the regular-season schedule." />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/app.css" />
   <script>
     if (!location.pathname.endsWith("/") && !location.pathname.endsWith(".html")) {
@@ -17,31 +17,39 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main" id="skip-link">跳至內容 Skip to content</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#/">
         <span class="brand-mark" aria-hidden="true">NBA</span>
         <span>
-          <strong>Catalog</strong>
-          <small>2026-27 season</small>
+          <strong id="brand-label">目錄 Catalog</strong>
+          <small id="brand-season">2026-27 球季 2026-27 season</small>
         </span>
       </a>
       <nav class="nav" aria-label="Primary">
-        <a href="#/" data-nav="home">Home</a>
-        <a href="#/teams" data-nav="teams">Teams</a>
-        <a href="#/players" data-nav="players">Players</a>
-        <a href="#/games" data-nav="games">Games</a>
+        <a href="#/" data-nav="home" data-i18n="home">首頁 Home</a>
+        <a href="#/teams" data-nav="teams" data-i18n="teams">球隊 Teams</a>
+        <a href="#/players" data-nav="players" data-i18n="players">球員 Players</a>
+        <a href="#/games" data-nav="games" data-i18n="games">賽程 Games</a>
       </nav>
       <form class="search-form" id="global-search" role="search">
-        <label class="sr-only" for="q">Search players, teams, and games</label>
-        <input id="q" name="q" type="search" placeholder="Search players, teams, games…" autocomplete="off" />
+        <label class="sr-only" for="q" id="search-label">搜尋球員、球隊與賽程 Search players, teams, and games</label>
+        <input id="q" name="q" type="search" placeholder="搜尋球員、球隊、賽程… Search players, teams, games…" autocomplete="off" />
       </form>
       <label class="tz-toggle">
-        <span>Times</span>
+        <span id="lang-label">語言 Language</span>
+        <select id="lang-select" aria-label="Language">
+          <option value="bi">中文+English</option>
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label class="tz-toggle">
+        <span id="tz-label">時間 Times</span>
         <select id="tz-select" aria-label="Timezone for game times">
-          <option value="local">Local</option>
-          <option value="et">Eastern</option>
+          <option value="local">當地 Local</option>
+          <option value="et">美東 Eastern</option>
           <option value="utc">UTC</option>
         </select>
       </label>
@@ -50,7 +58,7 @@
 
   <main id="main" class="main">
     <div id="app" class="app-shell">
-      <p class="loading">Loading catalog…</p>
+      <p class="loading">正在載入目錄… Loading catalog…</p>
     </div>
   </main>
 
@@ -60,6 +68,7 @@
     </div>
   </footer>
 
+  <script src="js/i18n.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

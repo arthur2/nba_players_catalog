@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install pillow
+        run: pip install pillow opencc-python-reimplemented
       - name: Refresh data and images
         run: python scripts/refresh_data.py
       - name: Commit updates

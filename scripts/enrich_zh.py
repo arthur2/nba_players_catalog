@@ -369,6 +369,8 @@ def main() -> int:
     write_json(DATA / "games.json", games)
     write_json(DATA / "meta.json", meta)
     print("Wrote Traditional Chinese catalog fields")
+    from build_mock_api import build
+    print(json.dumps(build(), indent=2))
     return 0
 
 

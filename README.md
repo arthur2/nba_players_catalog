@@ -77,3 +77,22 @@ This project is unofficial and is not affiliated with the NBA or ESPN.
 ## Theme
 
 The dark UI uses the dark-theme tokens from [berkeley.test.onboardtaiwan.com](https://berkeley.test.onboardtaiwan.com/) (`colors.css`): warm stone backgrounds, cream text, and salmon accents.
+
+
+## Static mock API
+
+GitHub Pages publishes the repository root, so the mock API is served from `/api/`.
+
+- Docs (ReDoc): https://arthur2.github.io/nba_players_catalog/api/
+- OpenAPI 3.1: https://arthur2.github.io/nba_players_catalog/api/openapi.yaml
+- JSON base: https://arthur2.github.io/nba_players_catalog/api/v1/
+
+Regenerate the static JSON endpoints from the committed catalog data:
+
+```bash
+python3 scripts/build_mock_api.py
+```
+
+`scripts/refresh_data.py` and the enrichment scripts call this builder after they write `site/data/`.
+
+Image paths in the API JSON (`avatarPath`, `logoPath`) are relative to the published site root and point at the existing files under `site/assets/`. The image files are not copied.

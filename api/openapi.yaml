@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: NBA Catalog Static Mock API
+  version: 1.0.0
+  summary: Read-only static JSON and image endpoints for NBA teams, players, and games.
+  description: |
+    This mock API is a set of static files. There is no application server:
+    every endpoint is a JSON file or an image file served by GitHub Pages.
+
+    GitHub Pages publishes the repository root, so these URLs are relative to
+    `https://arthur2.github.io/nba_players_catalog/`.
+
+    Image paths inside JSON (`avatarPath`, `logoPath`, `teamLogoPath`) are
+    relative to that same published root, for example
+    `site/assets/avatars/4431679.webp` and `site/assets/logos/atl.png`.
+    The image binaries are stored once under `site/assets/` and are not duplicated.
+
+    Game dates in `games/by-date/{date}.json` use the UTC calendar date of the
+    tip-off timestamp.
+
+    Responses are public and GitHub Pages sends `Access-Control-Allow-Origin: *`.
+  license:
+    name: Data notes
+    url: https://github.com/arthur2/nba_players_catalog
+servers:
+  - url: https://arthur2.github.io/nba_players_catalog
+    description: Published GitHub Pages root
+  - url: /
+    description: Same origin, relative to the published site root
+tags:
+  - name: Meta
+    description: Catalog metadata and endpoint index
+  - name: Teams
+    description: The 30 NBA teams
+  - name: Players
+    description: Current roster players
+  - name: Games
+    description: 2026-27 preseason and regular-season games
+  - name: Assets
+    description: Static player avatars and team logos
+paths:
+  /api/v1/meta.json:
+    get:
+      tags: [Meta]
+      operationId: getMeta
+      summary: Catalog metadata
+      description: Season, counts, generation timestamps, asset base paths, and the list of JSON endpoints.
+      responses:
+        "200":
+          description: Metadata document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+              example:
+                generatedAt: "2026-12-31T17:12:58Z"
+                season: "2026-27"
+                seasonYear: 2027
+                counts:
+                  teams: 30
+                  players: 528
+                  games: 1298
+                  gameDates: 181
+                basePaths:
+                  api: api/
+                  v1: api/v1/
+                  avatars: site/assets/avatars/
+                  logos: site/assets/logos/
+  /api/v1/teams.json:
+    get:
+      tags: [Teams]
+      operationId: listTeams
+      summary: List all teams
+      description: All 30 teams with records, conference, division, colors, and logo paths.
+      responses:
+        "200":
+          description: Array of team summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamSummary"
+  /api/v1/teams/{teamId}.json:
+    get:
+      tags: [Teams]
+      operationId: getTeam
+      summary: Get one team
+      description: Full team detail, including venue, coach, Wikipedia biography, standing, and a roster summary.
+      parameters:
+        - $ref: "#/components/parameters/TeamId"
+      responses:
+        "200":
+          description: Team detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamDetail"
+        "404":
+          description: No file exists for that team id
+  /api/v1/teams/{teamId}/players.json:
+    get:
+      tags: [Teams]
+      operationId: getTeamPlayers
+      summary: Get a team roster
+      description: Lightweight player records for every player on the team.
+      parameters:
+        - $ref: "#/components/parameters/TeamId"
+      responses:
+        "200":
+          description: Array of player summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerSummary"
+        "404":
+          description: No roster file exists for that team id
+  /api/v1/players.json:
+    get:
+      tags: [Players]
+      operationId: listPlayers
+      summary: List players
+      description: Lightweight index of all players, suitable for search and lookup. Full bios and career stats are on the per-player endpoint.
+      responses:
+        "200":
+          description: Array of player summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerSummary"
+  /api/v1/players/{playerId}.json:
+    get:
+      tags: [Players]
+      operationId: getPlayer
+      summary: Get one player
+      description: Full player profile, including bio, season stats, career stats, draft, injury, Wikipedia text, and avatar path.
+      parameters:
+        - $ref: "#/components/parameters/PlayerId"
+      responses:
+        "200":
+          description: Player detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerDetail"
+        "404":
+          description: No file exists for that player id
+  /api/v1/games.json:
+    get:
+      tags: [Games]
+      operationId: listGames
+      summary: List games
+      description: Schedule index of every game, with home and away team info including logo paths. Sorted by tip-off time.
+      responses:
+        "200":
+          description: Array of game summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameSummary"
+  /api/v1/games/dates.json:
+    get:
+      tags: [Games]
+      operationId: listGameDates
+      summary: List game dates
+      description: Sorted UTC calendar dates that have at least one game, with the game count and the by-date file path.
+      responses:
+        "200":
+          description: Array of dates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameDate"
+              example:
+                - date: "2026-10-03"
+                  gameCount: 1
+                  path: api/v1/games/by-date/2026-10-03.json
+  /api/v1/games/by-date/{date}.json:
+    get:
+      tags: [Games]
+      operationId: getGamesByDate
+      summary: Get games on one UTC date
+      description: Games whose tip-off falls on the given UTC calendar date, hydrated with basic team info and logo paths.
+      parameters:
+        - name: date
+          in: path
+          required: true
+          description: UTC calendar date in YYYY-MM-DD form.
+          schema:
+            type: string
+            format: date
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          example: "2026-10-03"
+      responses:
+        "200":
+          description: Games for that date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GamesByDate"
+        "404":
+          description: No games file exists for that date
+  /api/v1/games/{gameId}.json:
+    get:
+      tags: [Games]
+      operationId: getGame
+      summary: Get one game
+      description: Single game detail, including scores, status, venue, broadcasts, and the current roster of each participating team.
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+      responses:
+        "200":
+          description: Game detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetail"
+        "404":
+          description: No file exists for that game id
+  /site/assets/avatars/{playerId}.webp:
+    get:
+      tags: [Assets]
+      operationId: getPlayerAvatar
+      summary: Get a player avatar
+      description: Cropped 256×256 WebP headshot. Use the `avatarPath` field from player JSON.
+      parameters:
+        - $ref: "#/components/parameters/PlayerId"
+      responses:
+        "200":
+          description: WebP image
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: No avatar file exists for that player id
+  /site/assets/logos/{teamAbbr}.png:
+    get:
+      tags: [Assets]
+      operationId: getTeamLogo
+      summary: Get a team logo
+      description: Team logo PNG. `teamAbbr` is the lowercase team abbreviation, for example `atl`. Use the `logoPath` field from team JSON.
+      parameters:
+        - name: teamAbbr
+          in: path
+          required: true
+          description: Lowercase team abbreviation.
+          schema:
+            type: string
+          example: atl
+      responses:
+        "200":
+          description: PNG image
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: No logo file exists for that abbreviation
+  /site/assets/placeholder-avatar.svg:
+    get:
+      tags: [Assets]
+      operationId: getPlaceholderAvatar
+      summary: Get the placeholder avatar
+      description: Fallback avatar used when a player has no photo. Current data marks every player as having a photo.
+      responses:
+        "200":
+          description: SVG image
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+components:
+  parameters:
+    TeamId:
+      name: teamId
+      in: path
+      required: true
+      description: ESPN team id.
+      schema:
+        type: string
+      example: "1"
+    PlayerId:
+      name: playerId
+      in: path
+      required: true
+      description: ESPN player id.
+      schema:
+        type: string
+      example: "4431679"
+    GameId:
+      name: gameId
+      in: path
+      required: true
+      description: ESPN game id.
+      schema:
+        type: string
+      example: "401902644"
+  schemas:
+    Standing:
+      type: object
+      properties:
+        conferenceRank: { type: [integer, "null"] }
+        wins: { type: [integer, "null"] }
+        losses: { type: [integer, "null"] }
+        winPct: { type: [number, "null"] }
+        gamesBehind: { type: [number, "null"] }
+        ppg: { type: [number, "null"] }
+        oppPpg: { type: [number, "null"] }
+        diff: { type: [number, "null"] }
+        streak: { type: [string, "null"] }
+        record: { type: [string, "null"] }
+    TeamSummary:
+      type: object
+      required: [id, abbr, displayName, logoPath]
+      properties:
+        id: { type: string, example: "1" }
+        abbr: { type: string, example: ATL }
+        slug: { type: string, example: atlanta-hawks }
+        name: { type: string, example: Hawks }
+        location: { type: string, example: Atlanta }
+        displayName: { type: string, example: Atlanta Hawks }
+        shortName: { type: string }
+        nameZh: { type: [string, "null"], example: 亞特蘭大老鷹 }
+        cityZh: { type: [string, "null"] }
+        color: { type: [string, "null"], example: "#c8102e" }
+        alternateColor: { type: [string, "null"] }
+        conference: { type: [string, "null"] }
+        conferenceAbbr: { type: [string, "null"] }
+        division: { type: [string, "null"] }
+        divisionAbbr: { type: [string, "null"] }
+        record: { type: [string, "null"], example: "19-13" }
+        homeRecord: { type: [string, "null"] }
+        awayRecord: { type: [string, "null"] }
+        standingSummary: { type: [string, "null"] }
+        standing:
+          $ref: "#/components/schemas/Standing"
+        logoPath:
+          type: string
+          description: Path relative to the published site root.
+          example: site/assets/logos/atl.png
+        logoUrl:
+          type: [string, "null"]
+          description: Original upstream logo URL, if present.
+    RosterRef:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        nameZh: { type: [string, "null"] }
+        jersey: { type: [string, "null"] }
+        position: { type: [string, "null"] }
+        avatarPath: { type: string, example: site/assets/avatars/4431679.webp }
+    TeamDetail:
+      allOf:
+        - $ref: "#/components/schemas/TeamSummary"
+        - type: object
+          properties:
+            venue: { type: [string, "null"] }
+            venueZh: { type: [string, "null"] }
+            city: { type: [string, "null"] }
+            region: { type: [string, "null"] }
+            coach: { type: [string, "null"] }
+            wikipedia:
+              type: [object, "null"]
+              additionalProperties: true
+            roster:
+              type: array
+              items:
+                $ref: "#/components/schemas/RosterRef"
+            rosterCount: { type: integer }
+    SeasonStatSnippet:
+      type: object
+      properties:
+        gp: { type: [number, "null"] }
+        mpg: { type: [number, "null"] }
+        ppg: { type: [number, "null"] }
+        rpg: { type: [number, "null"] }
+        apg: { type: [number, "null"] }
+    PlayerSummary:
+      type: object
+      required: [id, name, avatarPath]
+      properties:
+        id: { type: string, example: "4431679" }
+        firstName: { type: [string, "null"] }
+        lastName: { type: [string, "null"] }
+        name: { type: string, example: Precious Achiuwa }
+        shortName: { type: [string, "null"] }
+        nameZh: { type: [string, "null"] }
+        slug: { type: [string, "null"] }
+        jersey: { type: [string, "null"] }
+        position: { type: [string, "null"] }
+        positionName: { type: [string, "null"] }
+        teamId: { type: [string, "null"] }
+        teamAbbr: { type: [string, "null"] }
+        teamName: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        avatarPath:
+          type: string
+          description: Path relative to the published site root.
+          example: site/assets/avatars/4431679.webp
+        hasPhoto: { type: boolean }
+        seasonStats:
+          $ref: "#/components/schemas/SeasonStatSnippet"
+    PlayerDetail:
+      type: object
+      required: [id, name, avatarPath]
+      properties:
+        id: { type: string }
+        firstName: { type: [string, "null"] }
+        lastName: { type: [string, "null"] }
+        name: { type: string }
+        shortName: { type: [string, "null"] }
+        nameZh: { type: [string, "null"] }
+        slug: { type: [string, "null"] }
+        jersey: { type: [string, "null"] }
+        position: { type: [string, "null"] }
+        positionName: { type: [string, "null"] }
+        height: { type: [string, "null"] }
+        heightIn: { type: [number, "null"] }
+        weight: { type: [string, "null"] }
+        weightLb: { type: [number, "null"] }
+        age: { type: [integer, "null"] }
+        birthDate: { type: [string, "null"] }
+        birthCity: { type: [string, "null"] }
+        birthState: { type: [string, "null"] }
+        country: { type: [string, "null"] }
+        college: { type: [string, "null"] }
+        experience: { type: [integer, "null"] }
+        debutYear: { type: [integer, "null"] }
+        status: { type: [string, "null"] }
+        teamId: { type: [string, "null"] }
+        teamAbbr: { type: [string, "null"] }
+        teamName: { type: [string, "null"] }
+        teamNameZh: { type: [string, "null"] }
+        teamLogoPath: { type: [string, "null"], example: site/assets/logos/sac.png }
+        avatarPath: { type: string, example: site/assets/avatars/4431679.webp }
+        hasPhoto: { type: boolean }
+        seasonStats:
+          type: [object, "null"]
+          additionalProperties: true
+        careerStats:
+          type: [object, "null"]
+          additionalProperties: true
+        draft:
+          type: [object, "null"]
+          additionalProperties: true
+        injury:
+          type: [object, "null"]
+          additionalProperties: true
+        wikipedia:
+          type: [object, "null"]
+          additionalProperties: true
+    GameSide:
+      type: object
+      properties:
+        id: { type: [string, "null"] }
+        abbr: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        displayName: { type: [string, "null"] }
+        nameZh: { type: [string, "null"] }
+        score: { type: [integer, "null"] }
+        record: { type: [string, "null"] }
+        color: { type: [string, "null"] }
+        logoPath: { type: [string, "null"], example: site/assets/logos/tor.png }
+    GameSummary:
+      type: object
+      required: [id, date]
+      properties:
+        id: { type: string, example: "401902644" }
+        date: { type: string, description: Tip-off timestamp in UTC., example: "2026-10-03T23:00Z" }
+        dateUtc: { type: string, format: date, example: "2026-10-03" }
+        name: { type: [string, "null"] }
+        shortName: { type: [string, "null"] }
+        seasonType: { type: [string, "null"] }
+        seasonLabel: { type: [string, "null"] }
+        status: { type: [string, "null"] }
+        statusText: { type: [string, "null"] }
+        state: { type: [string, "null"] }
+        completed: { type: [boolean, "null"] }
+        detail: { type: [string, "null"] }
+        venue: { type: [string, "null"] }
+        venueZh: { type: [string, "null"] }
+        city: { type: [string, "null"] }
+        cityZh: { type: [string, "null"] }
+        home:
+          $ref: "#/components/schemas/GameSide"
+        away:
+          $ref: "#/components/schemas/GameSide"
+    GameDate:
+      type: object
+      required: [date, gameCount, path]
+      properties:
+        date: { type: string, format: date }
+        gameCount: { type: integer }
+        path: { type: string, example: api/v1/games/by-date/2026-10-03.json }
+    GamesByDate:
+      type: object
+      required: [date, gameCount, games]
+      properties:
+        date: { type: string, format: date }
+        gameCount: { type: integer }
+        games:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"
+    GameDetail:
+      allOf:
+        - $ref: "#/components/schemas/GameSummary"
+        - type: object
+          properties:
+            broadcasts:
+              type: [array, "null"]
+              items: { type: string }
+            odds:
+              type: [object, "null"]
+              additionalProperties: true
+            neutralSite: { type: [boolean, "null"] }
+            region: { type: [string, "null"] }
+            home:
+              allOf:
+                - $ref: "#/components/schemas/GameSide"
+                - type: object
+                  properties:
+                    roster:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/RosterRef"
+            away:
+              allOf:
+                - $ref: "#/components/schemas/GameSide"
+                - type: object
+                  properties:
+                    roster:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/RosterRef"
+    Meta:
+      type: object
+      properties:
+        generatedAt: { type: [string, "null"] }
+        season: { type: [string, "null"] }
+        seasonYear: { type: [integer, "null"] }
+        counts:
+          type: object
+          additionalProperties: true
+        basePaths:
+          type: object
+          additionalProperties: { type: string }
+        assetPathConvention: { type: string }
+        dateConvention: { type: string }
+        endpoints:
+          type: array
+          items: { type: string }
+        sources:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        notes:
+          type: array
+          items: { type: string }

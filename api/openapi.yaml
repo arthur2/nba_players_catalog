@@ -197,7 +197,7 @@ paths:
           schema:
             type: string
             format: date
-            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+            pattern: '^\d{4}-\d{2}-\d{2}$'
           example: "2026-10-03"
       responses:
         "200":
@@ -527,24 +527,38 @@ components:
               additionalProperties: true
             neutralSite: { type: [boolean, "null"] }
             region: { type: [string, "null"] }
+            boxscore:
+              $ref: "#/components/schemas/Boxscore"
             home:
               allOf:
                 - $ref: "#/components/schemas/GameSide"
                 - type: object
                   properties:
+                    teamStats:
+                      $ref: "#/components/schemas/TeamBoxStats"
+                    linescores:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/SideLinescore"
                     roster:
                       type: array
                       items:
-                        $ref: "#/components/schemas/RosterRef"
+                        $ref: "#/components/schemas/PlayerBoxScore"
             away:
               allOf:
                 - $ref: "#/components/schemas/GameSide"
                 - type: object
                   properties:
+                    teamStats:
+                      $ref: "#/components/schemas/TeamBoxStats"
+                    linescores:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/SideLinescore"
                     roster:
                       type: array
                       items:
-                        $ref: "#/components/schemas/RosterRef"
+                        $ref: "#/components/schemas/PlayerBoxScore"
     Meta:
       type: object
       properties:
@@ -570,3 +584,108 @@ components:
         notes:
           type: array
           items: { type: string }
+
+    Linescore:
+      type: object
+      description: One period of the combined linescore. Periods 1-4 are Q1-Q4. Period 5 and later are OT1, OT2, and so on.
+      required: [period, label]
+      properties:
+        period: { type: integer, example: 1 }
+        label: { type: string, example: Q1 }
+        home: { type: [number, "null"], description: Home points in this period. Null when the box score is not populated. }
+        away: { type: [number, "null"], description: Away points in this period. Null when the box score is not populated. }
+    SideLinescore:
+      type: object
+      properties:
+        period: { type: integer, example: 1 }
+        label: { type: string, example: Q1 }
+        score: { type: [number, "null"] }
+    TeamBoxStats:
+      type: object
+      description: Team box-score totals. Every field is present and null until box-score data is populated.
+      properties:
+        points: { type: [number, "null"] }
+        fgMade: { type: [number, "null"] }
+        fgAttempted: { type: [number, "null"] }
+        fgPct: { type: [number, "null"] }
+        threePtMade: { type: [number, "null"] }
+        threePtAttempted: { type: [number, "null"] }
+        threePtPct: { type: [number, "null"] }
+        ftMade: { type: [number, "null"] }
+        ftAttempted: { type: [number, "null"] }
+        ftPct: { type: [number, "null"] }
+        rebounds: { type: [number, "null"] }
+        offRebounds: { type: [number, "null"] }
+        defRebounds: { type: [number, "null"] }
+        assists: { type: [number, "null"] }
+        steals: { type: [number, "null"] }
+        blocks: { type: [number, "null"] }
+        turnovers: { type: [number, "null"] }
+        fouls: { type: [number, "null"] }
+        fastBreakPoints: { type: [number, "null"] }
+        pointsInPaint: { type: [number, "null"] }
+        largestLead: { type: [number, "null"] }
+    PlayerBoxScore:
+      type: object
+      description: One roster player with box-score fields. Stat fields are null when populated is false.
+      properties:
+        id: { type: string, example: "4431679" }
+        name: { type: [string, "null"] }
+        nameZh: { type: [string, "null"] }
+        jersey: { type: [string, "null"] }
+        position: { type: [string, "null"] }
+        avatarPath: { type: [string, "null"], example: site/assets/avatars/4431679.webp }
+        starter: { type: [boolean, "null"] }
+        didNotPlay: { type: [boolean, "null"] }
+        dnpReason: { type: [string, "null"] }
+        minutes: { type: [string, number, "null"] }
+        points: { type: [number, "null"] }
+        rebounds: { type: [number, "null"] }
+        offRebounds: { type: [number, "null"] }
+        defRebounds: { type: [number, "null"] }
+        assists: { type: [number, "null"] }
+        steals: { type: [number, "null"] }
+        blocks: { type: [number, "null"] }
+        turnovers: { type: [number, "null"] }
+        fouls: { type: [number, "null"] }
+        fgMade: { type: [number, "null"] }
+        fgAttempted: { type: [number, "null"] }
+        fgPct: { type: [number, "null"] }
+        threePtMade: { type: [number, "null"] }
+        threePtAttempted: { type: [number, "null"] }
+        threePtPct: { type: [number, "null"] }
+        ftMade: { type: [number, "null"] }
+        ftAttempted: { type: [number, "null"] }
+        ftPct: { type: [number, "null"] }
+        plusMinus: { type: [number, "null"] }
+    BoxscoreSide:
+      type: object
+      properties:
+        teamStats:
+          $ref: "#/components/schemas/TeamBoxStats"
+        players:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayerBoxScore"
+    Boxscore:
+      type: object
+      description: |
+        Box score for one game. The same player and team fields are also copied onto
+        home.teamStats, away.teamStats, home.linescores, away.linescores, and each
+        player in home.roster and away.roster.
+
+        When site/data/boxscores/{gameId}.json is absent, populated is false and every
+        stat is null. scripts/build_mock_api.py merges a stored box score into this
+        same schema.
+      required: [populated, updatedAt, linescores, home, away]
+      properties:
+        populated: { type: boolean, example: false }
+        updatedAt: { type: [string, "null"] }
+        linescores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Linescore"
+        home:
+          $ref: "#/components/schemas/BoxscoreSide"
+        away:
+          $ref: "#/components/schemas/BoxscoreSide"

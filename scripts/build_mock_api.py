@@ -183,6 +183,159 @@ def roster_ref(player: dict, missing: list[str]) -> dict:
     }
 
 
+BOXSCORES = DATA / "boxscores"
+
+TEAM_STAT_FIELDS = [
+    "points", "fgMade", "fgAttempted", "fgPct",
+    "threePtMade", "threePtAttempted", "threePtPct",
+    "ftMade", "ftAttempted", "ftPct",
+    "rebounds", "offRebounds", "defRebounds",
+    "assists", "steals", "blocks", "turnovers", "fouls",
+    "fastBreakPoints", "pointsInPaint", "largestLead",
+]
+
+PLAYER_STAT_FIELDS = [
+    "minutes", "points", "rebounds", "offRebounds", "defRebounds",
+    "assists", "steals", "blocks", "turnovers", "fouls",
+    "fgMade", "fgAttempted", "fgPct",
+    "threePtMade", "threePtAttempted", "threePtPct",
+    "ftMade", "ftAttempted", "ftPct", "plusMinus",
+]
+
+REGULATION_PERIODS = [(1, "Q1"), (2, "Q2"), (3, "Q3"), (4, "Q4")]
+
+
+def empty_team_stats() -> dict:
+    return {field: None for field in TEAM_STAT_FIELDS}
+
+
+def period_label(period: int) -> str:
+    if period <= 4:
+        return f"Q{period}"
+    return f"OT{period - 4}"
+
+
+def placeholder_linescores() -> list[dict]:
+    return [{"period": n, "label": label, "home": None, "away": None} for n, label in REGULATION_PERIODS]
+
+
+def box_player(player: dict, missing: list[str], stats: dict | None = None) -> dict:
+    stats = stats or {}
+    row = {
+        "id": str(player["id"]),
+        "name": player.get("name"),
+        "nameZh": player.get("nameZh"),
+        "jersey": player.get("jersey"),
+        "position": player.get("position"),
+        "avatarPath": player.get("avatarPath") or player_avatar_path(player, missing),
+        "starter": stats.get("starter"),
+        "didNotPlay": stats.get("didNotPlay"),
+        "dnpReason": stats.get("dnpReason"),
+    }
+    for field in PLAYER_STAT_FIELDS:
+        row[field] = stats.get(field)
+    return row
+
+
+def merge_side_players(roster: list[dict], box_players: list[dict] | None, missing: list[str]) -> list[dict]:
+    by_id = {str(p.get("id")): p for p in (box_players or []) if p.get("id") is not None}
+    merged = []
+    seen = set()
+    for player in roster:
+        pid = str(player["id"])
+        seen.add(pid)
+        merged.append(box_player(player, missing, by_id.get(pid)))
+    for pid, stats in by_id.items():
+        if pid in seen:
+            continue
+        merged.append(box_player({
+            "id": pid,
+            "name": stats.get("name"),
+            "nameZh": stats.get("nameZh"),
+            "jersey": stats.get("jersey"),
+            "position": stats.get("position"),
+            "avatarPath": stats.get("avatarPath"),
+            "hasPhoto": False,
+        }, missing, stats))
+    return merged
+
+
+def load_boxscore(game_id: str) -> dict | None:
+    path = BOXSCORES / f"{game_id}.json"
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def build_boxscore(game_id: str, home_roster: list[dict], away_roster: list[dict], missing: list[str]) -> dict:
+    stored = load_boxscore(game_id)
+    if not stored:
+        return {
+            "populated": False,
+            "updatedAt": None,
+            "linescores": placeholder_linescores(),
+            "home": {
+                "teamStats": empty_team_stats(),
+                "players": [box_player(p, missing) for p in home_roster],
+            },
+            "away": {
+                "teamStats": empty_team_stats(),
+                "players": [box_player(p, missing) for p in away_roster],
+            },
+        }
+
+    linescores = stored.get("linescores") or placeholder_linescores()
+    home_box = stored.get("home") or {}
+    away_box = stored.get("away") or {}
+    home_stats = empty_team_stats()
+    away_stats = empty_team_stats()
+    home_stats.update({k: v for k, v in (home_box.get("teamStats") or {}).items() if k in home_stats})
+    away_stats.update({k: v for k, v in (away_box.get("teamStats") or {}).items() if k in away_stats})
+    return {
+        "populated": True,
+        "updatedAt": stored.get("updatedAt"),
+        "linescores": linescores,
+        "home": {
+            "teamStats": home_stats,
+            "players": merge_side_players(home_roster, home_box.get("players"), missing),
+        },
+        "away": {
+            "teamStats": away_stats,
+            "players": merge_side_players(away_roster, away_box.get("players"), missing),
+        },
+    }
+
+
+def attach_boxscore(detail: dict, missing: list[str]) -> None:
+    home_roster = detail["home"].get("roster") or []
+    away_roster = detail["away"].get("roster") or []
+    box = build_boxscore(str(detail["id"]), home_roster, away_roster, missing)
+    detail["boxscore"] = box
+    detail["home"]["teamStats"] = box["home"]["teamStats"]
+    detail["away"]["teamStats"] = box["away"]["teamStats"]
+    detail["home"]["linescores"] = [
+        {"period": row.get("period"), "label": row.get("label"), "score": row.get("home")}
+        for row in box["linescores"]
+    ]
+    detail["away"]["linescores"] = [
+        {"period": row.get("period"), "label": row.get("label"), "score": row.get("away")}
+        for row in box["linescores"]
+    ]
+    home_by_id = {str(p["id"]): p for p in box["home"]["players"]}
+    away_by_id = {str(p["id"]): p for p in box["away"]["players"]}
+    detail["home"]["roster"] = [home_by_id.get(str(p["id"]), box_player(p, missing)) for p in home_roster]
+    detail["away"]["roster"] = [away_by_id.get(str(p["id"]), box_player(p, missing)) for p in away_roster]
+    # Keep box-score-only players that are not on the current roster.
+    roster_home = {str(p["id"]) for p in home_roster}
+    roster_away = {str(p["id"]) for p in away_roster}
+    for p in box["home"]["players"]:
+        if str(p["id"]) not in roster_home:
+            detail["home"]["roster"].append(p)
+    for p in box["away"]["players"]:
+        if str(p["id"]) not in roster_away:
+            detail["away"]["roster"].append(p)
+
+
 def build() -> dict:
     teams = load("teams.json")
     players = load("players.json")
@@ -269,6 +422,7 @@ def build() -> dict:
         away_id = str((game.get("away") or {}).get("id"))
         detail["home"]["roster"] = [roster_ref(p, missing) for p in players_by_team.get(home_id, [])]
         detail["away"]["roster"] = [roster_ref(p, missing) for p in players_by_team.get(away_id, [])]
+        attach_boxscore(detail, missing)
         write_json(V1 / "games" / f"{game['id']}.json", detail)
 
     api_meta = {

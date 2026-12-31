@@ -533,6 +533,8 @@ def main() -> int:
     write_json(DATA / "players.json", players)
     write_json(DATA / "meta.json", meta)
     print("Wrote Wikipedia-enriched catalog JSON")
+    from build_mock_api import build
+    print(json.dumps(build(), indent=2))
     return 0
 
 

@@ -717,6 +717,8 @@ def main() -> int:
     write_json(DATA / "games.json", games)
     print(json.dumps(meta["counts"], indent=2))
     print(f"Wrote catalog generated at {generated_at}")
+    from build_mock_api import build
+    print(json.dumps(build(), indent=2))
     return 0
 
 
